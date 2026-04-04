@@ -121,6 +121,22 @@ The AI can be tested on three different difficulty levels. As the difficulty inc
 
 ---
 
+## 📊 Baseline Scores
+
+Scores from `Qwen/Qwen2.5-72B-Instruct` via HuggingFace router (free tier):
+
+| Task | Difficulty | Baseline Score | Notes |
+|------|-----------|---------------|-------|
+| `basic_validation` | Easy | ~0.15 | Agent correctly approves valid invoices (+1.0 per correct decision) |
+| `anomaly_detection` | Medium | ~0.09 | Subtle anomalies challenging for zero-shot agent |
+| `complex_triage` | Hard | ~0.04 | Complex multi-factor reasoning required |
+| **Average** | — | **~0.09** | Room for significant improvement with fine-tuned agents |
+
+> These are **intentionally low baseline scores** — the environment is designed to be challenging.
+> A well-trained agent should achieve 0.5+ on `basic_validation` and 0.3+ on `anomaly_detection`.
+
+---
+
 ## 🏆 How is the AI Graded?
 
 Just like a video game, the AI earns a score based on its actions. We heavily incentivize good behavior and penalize bad behavior.
