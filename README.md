@@ -1,19 +1,4 @@
----
-title: Invoice Triage Env
-emoji: 🧾
-colorFrom: blue
-colorTo: indigo
-sdk: docker
-app_port: 7860
-tags:
-  - openenv
-  - reinforcement-learning
-  - accounts-payable
-  - invoice-processing
-  - agent-evaluation
-license: bsd-3-clause
-short_description: OpenEnv AI agent for invoice triage & AP workflows
----
+
 
 <div align="center">
   
