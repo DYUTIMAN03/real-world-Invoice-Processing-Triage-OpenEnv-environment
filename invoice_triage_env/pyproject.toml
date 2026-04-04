@@ -1,0 +1,38 @@
+[build-system]
+requires = ["setuptools>=45", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "openenv-invoice-triage-env"
+version = "1.0.0"
+description = "Invoice Triage Environment for OpenEnv — AI agent as Accounts Payable analyst"
+requires-python = ">=3.10"
+dependencies = [
+    # Core OpenEnv (installs from PyPI — 0.2.3 latest)
+    "openenv-core[core]>=0.2.3",
+    "fastapi>=0.115.0",
+    "fastmcp>=0.1.0",
+    "pydantic>=2.0.0",
+    "uvicorn>=0.24.0",
+    "requests>=2.31.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0.0",
+    "pytest-asyncio>=0.23.0",
+    "httpx>=0.24.0",
+]
+
+[project.scripts]
+server = "invoice_triage_env.server.app:main"
+
+[tool.setuptools]
+include-package-data = true
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["invoice_triage_env*"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"

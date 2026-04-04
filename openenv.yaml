@@ -1,0 +1,6 @@
+spec_version: 1
+name: invoice_triage_env
+type: space
+runtime: fastapi
+app: invoice_triage_env.server.app:app
+port: 7860
