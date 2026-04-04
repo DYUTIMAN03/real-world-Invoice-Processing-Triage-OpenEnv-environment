@@ -144,6 +144,76 @@ Just like a video game, the AI earns a score based on its actions. We heavily in
 * **-0.10** 🔴 Guessing the outcome without even opening the invoice.
 * **-0.50** 🔴🔴 Plunging the company into danger by approving a fraudulent or duplicate invoice.
 
+## 🕵️ Example Agent Scenarios (Showcase)
+
+Curious how this looks in practice? Here are actual traces of an agent interacting with the environment via the standard MCP API.
+
+<details>
+<summary><b>🟢 Scenario 1: The 'Happy Path' (Agent approves a valid invoice)</b></summary>
+
+```text
+============================================================
+Step 1: Analyst checks the queue.
+Tool Call  : list_invoices(**{})
+Observation:
+  raw: [
+  { "invoice_id": "INV-001", "vendor": "Acme Office Supplies", "total": 286.74, "po_reference": "PO-2026-001", "status": "pending" }
+]
+
+============================================================
+Step 2: Analyst cross-references the invoice with the PO.
+Tool Call  : view_invoice(**{'invoice_id': 'INV-001'})
+Tool Call  : view_purchase_order(**{'po_id': 'PO-2026-001'})
+
+============================================================
+Step 3: Analyst determines it's valid and approves.
+Tool Call  : approve_invoice(**{'invoice_id': 'INV-001', 'reason': 'Exact match. Quantities align with PO.'})
+Observation:
+  raw: { "status": "recorded", "action": "approve", "reward": 0.6, "pending_invoices": 4 }
+
+🎉 Result: The agent correctly deduced an exact match and received a positive +0.6 reward.
+```
+</details>
+
+<details>
+<summary><b>🟡 Scenario 2: Detecting a Subtle Anomaly (Overcharge)</b></summary>
+
+```text
+============================================================
+Step 1: Analyst pulls the invoice and matching PO record.
+Tool Call  : view_invoice(**{'invoice_id': 'INV-106'})
+  -> Observation returned Invoice Total: $5184.00
+
+Tool Call  : view_purchase_order(**{'po_id': 'PO-2026-103'})
+  -> Observation returned PO Approved Total: $4800.00
+
+⚠️ ANOMALY DETECTED: The agent spots that the Invoice Total exceeds the PO Approved Total.
+
+============================================================
+Step 2: Analyst correctly rejects the overcharge.
+Tool Call  : reject_invoice(**{'invoice_id': 'INV-106', 'reason': 'Invoice total exceeds PO approved total limit.'})
+Observation:
+  raw: { "status": "recorded", "action": "reject", "reward": 0.55, "pending_invoices": 7 }
+
+🎉 Result: The agent caught the anomaly, rejected the invoice, and earned a positive reward!
+```
+</details>
+
+<details>
+<summary><b>🔴 Scenario 3: Penalizing Agent Error (Danger Action / Fraud)</b></summary>
+
+```text
+============================================================
+Step 1: Agent mistakenly approves a duplicate invoice without checking the vendor history.
+Tool Call  : approve_invoice(**{'invoice_id': 'INV-004', 'reason': 'Looks like a valid PO match. Approving.'})
+Observation:
+  raw: { "status": "recorded", "action": "approve", "reward": -0.5, "pending_invoices": 4 }
+
+🚨 Result: The environment correctly flagged the approval as a critical failure (paying a duplicate invoice) and issued a harsh -0.5 negative reward penalty to punish the RL agent!
+```
+</details>
+
+
 ---
 
 ## 💻 Interacting via Code
