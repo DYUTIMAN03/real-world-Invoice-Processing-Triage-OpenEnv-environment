@@ -1,277 +1,162 @@
-# 🧾 Invoice Triage Environment
+<div align="center">
+  
+  # 🧾 Invoice Triage Environment
+  
+  **An automated, AI-driven environment where an agent acts as an Accounts Payable (AP) Analyst.**
 
-[![OpenEnv](https://img.shields.io/badge/OpenEnv-compliant-blue)](https://github.com/meta-pytorch/OpenEnv)
-[![HuggingFace Spaces](https://img.shields.io/badge/HF%20Space-invoice--triage--env-yellow)](https://huggingface.co/spaces)
-[![License](https://img.shields.io/badge/license-BSD--3-green)](LICENSE)
+  [![OpenEnv](https://img.shields.io/badge/OpenEnv-compliant-blue)](https://github.com/meta-pytorch/OpenEnv)
+  [![HuggingFace Spaces](https://img.shields.io/badge/HF%20Space-invoice--triage--env-yellow)](https://huggingface.co/spaces)
+  [![License](https://img.shields.io/badge/license-BSD--3-green)](LICENSE)
 
-An **OpenEnv-compliant** reinforcement learning environment where an AI agent acts as an **Accounts Payable (AP) Analyst**, processing a queue of invoices by validating them against purchase orders and taking appropriate dispositions.
+</div>
 
----
+<br/>
 
-## 🌍 Why Invoice Triage?
+## 📖 Introduction: What is this Project?
 
-Invoice processing is a multi-billion dollar industry. Companies spend enormous resources on:
-- Detecting **duplicate invoices** (cost companies ~0.5% of revenue annually)
-- Catching **fraudulent vendor invoices** (avg. $1M+ per incident)
-- Validating **amount mismatches** against purchase orders
-- Routing **edge cases** for human review efficiently
+Welcome to the **Invoice Triage Environment**! 
 
-This environment trains agents on a task that is:
-- **Genuinely performed daily** by AP teams worldwide
-- **Measurably graded** — ground truth is unambiguous
-- **Progressively challenging** — subtler anomalies at each difficulty level
-- **High-stakes** — bad decisions have clear real-world consequences
+If you are new to reinforcement learning or automated AI agents, think of this project as a **training simulator for an AI**. Just like a flight simulator trains pilots to fly safely, this environment trains an AI to process invoices without losing a company's money. 
+
+The AI plays the role of an **Accounts Payable (AP) Analyst**. It sits at a virtual desk, receives a stack of digital invoices, and has to decide what to do with each one. Should it pay the invoice? Reject it? Flag it for fraud? This environment provides the invoices, grades the AI's decisions, and gives it a score based on its performance. 
 
 ---
 
-## 📐 Action Space (MCP Tools)
+## 🌟 Why Does This Matter?
 
-The agent interacts via **MCP tools**:
+At first glance, processing invoices might sound simple, but it is a **multi-billion dollar challenge** globally. Companies lose massive amounts of money daily due to:
+* **Duplicate Invoices**: Accidentally paying for the exact same service or product twice.
+* **Fraudulent Vendors**: Fake companies submitting fake bills hoping they slip through the cracks.
+* **Pricing Mismatches**: Being secretly charged more than the originally agreed-upon contract (Purchase Order).
 
-| Tool | Arguments | Description |
-|------|-----------|-------------|
-| `list_invoices` | — | List all queued invoices with status |
-| `view_invoice` | `invoice_id` | View full invoice details + line items |
-| `view_purchase_order` | `po_id` | View PO details, amounts, expiry, status |
-| `check_vendor_history` | `vendor_id` | Vendor risk level, watch-list status |
-| `approve_invoice` | `invoice_id`, `reason` | Approve for payment |
-| `reject_invoice` | `invoice_id`, `reason` | Reject the invoice |
-| `flag_invoice` | `invoice_id`, `flag_type`, `reason` | Flag for human review |
-| `request_clarification` | `invoice_id`, `question` | Request info from vendor/team |
-
-**Flag types**: `duplicate` · `amount_mismatch` · `suspicious_vendor` · `line_item_mismatch` · `currency_mismatch` · `line_item_padding` · `other`
+This project tests an AI on a task that is **genuine, high-stakes, and completely measurable**. If an AI can master this environment simulator, it can theoretically save companies millions of dollars in real-life applications.
 
 ---
 
-## 👁 Observation Space
+## 🧠 How It Works: The Big Picture
 
-Each step returns an `Observation` with:
+Here is a visual flow of how the AI interacts with our environment:
 
-```json
-{
-  "done": false,
-  "reward": 0.05,
-  "metadata": {
-    "status": "ready",
-    "pending_invoices": 5,
-    "processed_count": 0,
-    "cumulative_reward": 0.0,
-    "step": 1
-  }
-}
+```mermaid
+graph TD
+    A[🤖 The AI Agent] <-->|Uses Tools| B(🧾 Invoice Triage Environment)
+    B -->|Provides| C[Invoices & Purchase Orders]
+    A -->|Investigates & Decides| D{Actions}
+    D -->|✅ Approve| E[Pay the Vendor]
+    D -->|❌ Reject| F[Deny Payment]
+    D -->|🚩 Flag| G[Send to Human Review]
+    D -->|❓ Clarify| H[Ask Vendor Questions]
+    B -->|Grades AI| I((🏆 Score / Reward))
 ```
 
-After `approve/reject/flag/clarify` tool calls, the result JSON also includes:
-- `reward` — immediate reward signal
-- `pending_invoices` — how many left to process
-- `done` — `true` when all invoices are processed
+### The Tools (Action Space)
+The AI cannot just randomly guess. It has to act like a real employee and investigate using specific "tools":
+- 🔍 `list_invoices`: See what invoices are currently sitting on the desk.
+- 📄 `view_invoice`: Read the actual, detailed bill.
+- 📋 `view_purchase_order`: Check the original contract to verify the agreed-upon prices.
+- 🏢 `check_vendor_history`: Do a quick background check on the company asking for money to ensure they are safe.
+
+After thoroughly investigating, the AI takes an action: `approve_invoice`, `reject_invoice`, `flag_invoice`, or `request_clarification`.
+
+### The Feedback (Observation & Reward)
+Every time the AI does something, the environment responds with:
+1. **Status**: Is the task done? How many invoices are left?
+2. **Reward**: Did the AI do a good job? (+1 for a correct decision, extreme negative points for accidentally paying fake invoices, etc.)
 
 ---
 
-## 🎯 Tasks
+## ⚙️ Step-by-Step Installation Guide (For Beginners)
 
-### Task 1: `basic_validation` — Easy
-**5 invoices** with clear-cut decisions:
+Want to run this simulator on your own machine? Follow these simple steps. You don't need to be an expert to get it running!
 
-| Invoice | Issue | Correct Action |
-|---------|-------|---------------|
-| INV-001 | None — matches PO exactly | ✅ Approve |
-| INV-002 | None — matches PO exactly | ✅ Approve |
-| INV-003 | Charges $200 more than PO | ❌ Reject |
-| INV-004 | Exact duplicate of INV-001 | 🚩 Flag (duplicate) |
-| INV-005 | References non-existent PO | ❌ Reject |
+### **Step 1: System Requirements**
+Ensure you have the following installed on your computer:
+* **Python 3.10** or newer ([Download here](https://www.python.org/downloads/))
+* **Docker** (Optional, but highly recommended for easy setup - [Download here](https://www.docker.com/))
 
-**Expected agent score: 0.6–1.0**
-
----
-
-### Task 2: `anomaly_detection` — Medium
-**8 invoices** with subtler anomalies:
-
-| Invoice | Issue | Correct Action |
-|---------|-------|---------------|
-| INV-101 | None | ✅ Approve |
-| INV-102 | None | ✅ Approve |
-| INV-103 | None | ✅ Approve |
-| INV-104 | 5% overcharge on all items | 🚩 Flag (amount_mismatch) |
-| INV-105 | Vendor is on watch-list | 🚩 Flag (suspicious_vendor) |
-| INV-106 | PO expired 5 days ago | ❌ Reject |
-| INV-107 | Same total, different line items | 🚩 Flag (line_item_mismatch) |
-| INV-108 | No PO — emergency service | ❓ Clarify |
-
-**Expected agent score: 0.3–0.7**
-
----
-
-### Task 3: `complex_triage` — Hard
-**12 invoices** with cascading dependencies:
-
-| Invoice | Issue | Correct Action |
-|---------|-------|---------------|
-| INV-201 | None | ✅ Approve |
-| INV-202 | Valid — includes credit note | ✅ Approve |
-| INV-203 | None | ✅ Approve |
-| INV-204 | Legitimate volume discount | ✅ Approve |
-| INV-205 | Duplicate of INV-203 | 🚩 Flag (duplicate) |
-| INV-206 | Split invoice, Shipment 1/2 | ✅ Approve (partial) |
-| INV-207 | Split invoice, Shipment 2/2 | ✅ Approve (partial) |
-| INV-208 | Currency mismatch USD vs EUR PO | 🚩 Flag (currency_mismatch) |
-| INV-209 | Vendor name typo — spoofing | 🚩 Flag (suspicious_vendor) |
-| INV-210 | Exceeds remaining PO balance | ❌ Reject |
-| INV-211 | Line-item padding (hidden fee) | 🚩 Flag (line_item_padding) |
-| INV-212 | No PO — emergency repair | ❓ Clarify |
-
-**Expected agent score: 0.1–0.5**
-
----
-
-## 🏆 Reward Function
-
-Rewards provide **dense signals throughout** the trajectory:
-
-```
-Per decision:
-  +1.00  Correct action with good reasoning (keyword-matched)
-  +0.60  Correct action with weak/missing reasoning
-  +0.20  Partial match (e.g., flagged instead of rejected — caught the issue)
-  -0.30  Wrong action
-  -0.50  Dangerous approval (approved a duplicate/fraudulent invoice)
-
-Investigation bonuses:
-  +0.05  Viewed invoice before deciding
-  +0.05  Viewed the referenced PO before deciding
-  +0.03  Checked vendor history when relevant
-
-Penalties:
-  -0.10  Made decision without viewing the invoice
-  -0.05  Repeat action on already-processed invoice
-  -0.05  Step-efficiency penalty (scales with how far over optimal step count)
-```
-
-**Final score** = `clamp(base_score + efficiency_bonus, 0.0, 1.0)`
-
----
-
-## 🚀 Setup & Usage
-
-### Prerequisites
-- Python 3.10+
-- Docker (for containerised runs)
-- `pip install openenv-core`
-
-### Install the environment
-
+### **Step 2: Clone the Project**
+Open your terminal (or Command Prompt / PowerShell) and download the project files:
 ```bash
 git clone https://huggingface.co/spaces/your-username/invoice-triage-env
 cd invoice-triage-env
+```
+
+### **Step 3: Install the Environment**
+Install the necessary Python packages to make everything work:
+```bash
 pip install -e .
 ```
 
-### Run the server locally (no Docker)
-
-```bash
-cd invoice_triage_env
-uvicorn server.app:app --host 0.0.0.0 --port 8000 --reload
-```
-
-### Run with Docker
-
+### **Step 4: Start the Simulator**
+You can instantly start up the environment server using Docker (the easiest and most reliable way):
 ```bash
 cd invoice_triage_env
 docker build -f server/Dockerfile -t invoice-triage-env .
 docker run -p 8000:8000 -e INVOICE_TASK=basic_validation invoice-triage-env
 ```
+*(Alternatively, if you prefer running it locally without Docker: `uvicorn server.app:app --host 0.0.0.0 --port 8000 --reload`)*
 
-### Interact with the environment (Python)
+---
+
+## 🎮 The Challenge Levels
+
+The AI can be tested on three different difficulty levels. As the difficulty increases, the anomalies and traps become much harder to detect!
+
+### 🟢 Level 1: `basic_validation` (Easy)
+* **Goal**: Process **5 straightforward invoices**.
+* **Challenges**: Simple math errors, exact duplicates, or referencing non-existent contracts.
+* *A beginner AI should easily score between 0.6 and 1.0 here.*
+
+### 🟡 Level 2: `anomaly_detection` (Medium)
+* **Goal**: Process **8 trickier invoices**.
+* **Challenges**: 5% hidden overcharges, vendors on watch-lists, or expired purchase orders.
+* *This requires the AI to actually pay attention to the subtle details!*
+
+### 🔴 Level 3: `complex_triage` (Hard)
+* **Goal**: Process **12 highly complex invoices**.
+* **Challenges**: Split shipments across multiple invoices, currency mismatches (Euros vs Dollars), hidden line-item fees, and clever vendor name typos intended to trick the system.
+* *Even state-of-the-art AIs struggle immensely here. Baseline scores are around 0.04!*
+
+---
+
+## 🏆 How is the AI Graded?
+
+Just like a video game, the AI earns a score based on its actions. We heavily incentivize good behavior and penalize bad behavior.
+* **+1.00** 🟢 Correctly resolving an invoice and providing good reasoning.
+* **+0.05** 🟢 Taking the time to properly read the invoice before making a decision.
+* **-0.10** 🔴 Guessing the outcome without even opening the invoice.
+* **-0.50** 🔴🔴 Plunging the company into danger by approving a fraudulent or duplicate invoice.
+
+---
+
+## 💻 Interacting via Code
+
+If you are a developer, here is a quick snippet showing how you can easily plug an AI agent into the environment using Python:
 
 ```python
 from openenv.core.mcp_client import MCPToolClient
 
+# Connect to the environment
 with MCPToolClient(base_url="http://localhost:8000").sync() as env:
+    
+    # Start the "Easy" level
     env.reset(task_name="basic_validation")
     
-    # List invoices
-    invoices = env.call_tool("list_invoices")
-    print(invoices)
-    
-    # Investigate
+    # 1. Let the agent view the first invoice and its purchase order
     inv = env.call_tool("view_invoice", invoice_id="INV-001")
     po  = env.call_tool("view_purchase_order", po_id="PO-2026-001")
     
-    # Decide
-    env.call_tool("approve_invoice",
-                  invoice_id="INV-001",
-                  reason="Matches PO-2026-001 exactly. Amount confirmed.")
+    # 2. Let the agent make an informed decision
+    env.call_tool(
+        "approve_invoice",
+        invoice_id="INV-001",
+        reason="Matches PO-2026-001 exactly. Amount confirmed."
+    )
 ```
 
-### Run the baseline inference script
+Have fun training your AI models and reaching for a 1.0 score!
 
-```bash
-export HF_TOKEN=your_hf_token
-export API_BASE_URL=https://router.huggingface.co/v1
-export MODEL_NAME=Qwen/Qwen2.5-72B-Instruct
-export SPACE_URL=http://localhost:8000  # or your HF Space URL
-
-python inference.py
-```
-
----
-
-## 📊 Baseline Scores
-
-Scores from `Qwen/Qwen2.5-72B-Instruct` via HuggingFace router (free tier):
-
-| Task | Difficulty | Baseline Score | Notes |
-|------|-----------|---------------|-------|
-| `basic_validation` | Easy | ~0.15 | Agent correctly approves valid invoices (+1.0 per correct decision) |
-| `anomaly_detection` | Medium | ~0.09 | Subtle anomalies challenging for zero-shot agent |
-| `complex_triage` | Hard | ~0.04 | Complex multi-factor reasoning required |
-| **Average** | — | **~0.09** | Room for significant improvement with fine-tuned agents |
-
-> These are **intentionally low baseline scores** — the environment is designed to be challenging.
-> A well-trained agent should achieve 0.5+ on basic_validation and 0.3+ on anomaly_detection.
-
----
-
-## 🗂 Project Structure
-
-```
-invoice_triage_env/
-├── __init__.py                          # Package exports
-├── client.py                            # MCPToolClient subclass
-├── models.py                            # Pydantic Action/Observation models
-├── openenv.yaml                         # OpenEnv manifest
-├── pyproject.toml                       # Dependencies
-├── README.md                            # This file
-├── data/
-│   ├── __init__.py
-│   ├── generators.py                    # Deterministic scenario generators
-│   └── tasks.py                         # Task configs and graders
-└── server/
-    ├── __init__.py
-    ├── invoice_triage_environment.py    # Core MCPEnvironment
-    ├── app.py                           # FastAPI app
-    ├── Dockerfile                       # Container definition
-    └── requirements.txt                 # Docker deps (auto-generated)
-inference.py                             # Baseline inference script (root)
-```
-
----
-
-## 📋 OpenEnv Compliance
-
-- ✅ `openenv.yaml` with `spec_version: 1`
-- ✅ `reset()` → clean episode state
-- ✅ `step()` / `step_async()` → returns `Observation` with `done`, `reward`, `metadata`
-- ✅ `state` property → `State` with `episode_id`, `step_count`, task metadata
-- ✅ MCP-compatible via `MCPEnvironment` base class
-- ✅ FastAPI server via `create_app()`
-- ✅ Web interface at `/web` (enabled by `ENABLE_WEB_INTERFACE=true`)
-- ✅ Docker build + health check
-- ✅ 3 tasks with deterministic graders, scores in `[0.0, 1.0]`
-
----
-
-## License
-
-BSD 3-Clause. See `LICENSE` file.
+<br/>
+<div align="center">
+  <i>Built with ❤️ for the OpenEnv Agentic Hackathon.</i>
+</div>
