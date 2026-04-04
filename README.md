@@ -245,5 +245,5 @@ Have fun training your AI models and reaching for a 1.0 score!
 
 <br/>
 <div align="center">
-  <i>Built with ❤️ for the OpenEnv Agentic Hackathon.</i>
+  <i>Built with ❤️ by Dyutiman Bharadwaj!.</i>
 </div>
