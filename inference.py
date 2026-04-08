@@ -36,8 +36,15 @@ from openai import OpenAI
 # Configuration
 # ─────────────────────────────────────────────────────────────────────────────
 
-API_KEY = os.getenv("HF_TOKEN")                                           # NO default — must be set by user
-API_BASE_URL = os.getenv("API_BASE_URL", "https://router.huggingface.co/v1")  # default allowed
+# Use the injected variables from the validator: require API_BASE_URL and API_KEY
+try:
+    API_KEY = os.environ["API_KEY"]
+    API_BASE_URL = os.environ["API_BASE_URL"]
+except KeyError as e:
+    raise RuntimeError(
+        "Environment variables API_BASE_URL and API_KEY must be set. "
+        "The evaluation injects these — do not hardcode credentials or use alternate vars."
+    )
 MODEL_NAME = os.getenv("MODEL_NAME", "Qwen/Qwen2.5-72B-Instruct")             # default allowed
 LOCAL_IMAGE_NAME = os.getenv("LOCAL_IMAGE_NAME")                               # optional — for from_docker_image()
 SPACE_URL = os.getenv("SPACE_URL", "http://localhost:8000")
